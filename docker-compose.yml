@@ -1,0 +1,55 @@
+# Whole product: SQL Server + Flask API + Streamlit UI.
+#   docker compose up --build
+# UI: http://localhost:8501   API: http://localhost:5000
+# Values come from .env (compose reads it automatically).
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-preview-ubuntu-22.04
+    container_name: pyexam-sql
+    hostname: pyexam-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_PID: Evaluation
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: skydive-logbook-api:latest
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_DRIVER: ODBC Driver 18 for SQL Server
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+
+  gui:
+    build:
+      context: .
+      dockerfile: Dockerfile.gui
+    image: skydive-logbook-gui:latest
+    env_file: .env
+    environment:
+      API_URL: http://api:5000
+    depends_on:
+      - api
+    ports:
+      - "8501:8501"
+
+volumes:
+  mssql-data:

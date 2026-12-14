@@ -1,0 +1,49 @@
+[project]
+name = "skydive-logbook"
+version = "0.1.0"
+description = "Digital logbook for skydivers: log jumps, fetch the weather, see the drop zone on a map."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flask>=3.1",
+    "flask-sqlalchemy>=3.1",
+    "sqlalchemy>=2.0.36",
+    "pyodbc>=5.2",
+    "itsdangerous>=2.2",
+    "python-dotenv>=1.0",
+    "httpx>=0.28",
+    "streamlit>=1.50",
+    "streamlit-folium>=0.24",
+    "folium>=0.19",
+    "pandas>=2.2",
+    "gunicorn>=23.0; sys_platform != 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "respx>=0.22",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["API", "DB", "GUI", "Logic"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["API", "DB", "GUI", "Logic"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["db: tests that need the SQL Server container (pyexam-sql) running"]

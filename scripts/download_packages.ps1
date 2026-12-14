@@ -6,7 +6,9 @@
     1. Installs uv if it is missing.
     2. Creates uv.lock (exact versions of every dependency).
     3. Downloads all Python packages (wheels) for Windows x64 / Python 3.12 into offline\wheelhouse.
-    4. Zips everything into offline-packages.zip.
+    4. Adds the Linux x86_64 wheels the Docker images need (runtime packages only) to the same
+       folder, and writes offline\requirements-linux.txt. Pure-Python wheels are shared.
+    5. Zips everything into offline-packages.zip.
 
     Copy offline-packages.zip (and uv.lock, or commit it) to the PC without PyPI access and run
     scripts\install_offline.ps1 there.
@@ -18,7 +20,9 @@ param(
     [string]$OutDir = "offline",
     [string]$ZipName = "offline-packages.zip",
     # Skip the zip (use this when the offline\ folder is committed to git instead).
-    [switch]$NoZip
+    [switch]$NoZip,
+    # Skip the Linux wheels for the Docker images.
+    [switch]$SkipLinux
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +76,36 @@ $platformArgs = @(
 Invoke-Checked $python (@("-m", "pip", "download", "--requirement", $requirements) + $platformArgs)
 # The build backend, needed to install the project itself in editable mode.
 Invoke-Checked $python (@("-m", "pip", "download", "hatchling") + $platformArgs)
+
+# 3b. Linux wheels for the Docker images (python:3.12-slim-bookworm, glibc 2.36) -----------------
+if (-not $SkipLinux) {
+    # pip judges markers such as `sys_platform != 'win32'` by the PC it runs on, not the target.
+    # So let uv resolve the runtime packages for Linux first, then download exactly that list.
+    $runtime = Join-Path $toolsVenv "runtime.txt"
+    Invoke-Checked $uv @(
+        "export", "--frozen", "--no-dev", "--no-emit-project",
+        "--format", "requirements-txt", "--output-file", $runtime
+    )
+    $linuxRequirements = Join-Path $OutDir "requirements-linux.txt"
+    Invoke-Checked $uv @(
+        "pip", "compile", $runtime,
+        "--python-platform", "x86_64-manylinux_2_28", "--python-version", "3.12",
+        "--generate-hashes", "--no-header", "--no-annotate",
+        "--output-file", $linuxRequirements
+    )
+    $linuxArgs = @(
+        "--dest", $wheelhouse,
+        "--only-binary=:all:",
+        "--no-deps",
+        "--python-version", "3.12",
+        "--implementation", "cp",
+        "--platform", "manylinux1_x86_64",
+        "--platform", "manylinux2010_x86_64",
+        "--platform", "manylinux2014_x86_64"
+    )
+    foreach ($minor in 5..36) { $linuxArgs += @("--platform", "manylinux_2_$($minor)_x86_64") }
+    Invoke-Checked $python (@("-m", "pip", "download", "--requirement", $linuxRequirements) + $linuxArgs)
+}
 
 Remove-Item -Recurse -Force $toolsVenv
 

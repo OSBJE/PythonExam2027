@@ -116,6 +116,7 @@ Examples:
 - Run `uv run ruff check .` before delivering changes.
 - Use the project virtual environment (`.venv`).
 - Ship as a Docker image (including the DB image above), pushed to the GitHub container registry. Only push when the user asks.
+- The dev network blocks `files.pythonhosted.org`. Python packages come from the committed `offline/wheelhouse` (Windows wheels for `.venv` via `scripts/install_offline.ps1`, Linux wheels for the Dockerfiles, installed with `--no-index`). Use `uv run --no-sync ...` locally. When dependencies change, refresh `offline/` on a PC with PyPI access (see `PYTHON-DOWNLOADS.md`).
 
 ## Rules
 

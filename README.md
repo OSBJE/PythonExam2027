@@ -60,6 +60,8 @@ Logic/        services, password hashing, Open-Meteo integration
 GUI/          Streamlit app.py, views/ (pages), components/, static/ (background picture)
 tests/        logic/ and api/ (in-memory fakes), db/ (needs the SQL Server container)
 .env          demo configuration (committed on purpose)
+offline/      committed Python wheels (Windows + Linux) for networks that block PyPI
+scripts/      download_packages.ps1, install_offline.ps1
 docker-compose.yml, Dockerfile.api, Dockerfile.gui
 ```
 
@@ -107,7 +109,7 @@ Some company networks block `files.pythonhosted.org`, where PyPI serves the pack
    powershell -ExecutionPolicy Bypass -File scripts\download_packages.ps1
    ```
 
-   This creates `uv.lock` and `offline-packages.zip`, which holds every package (Windows x64, Python 3.12) plus `uv.exe`.
+   This creates `uv.lock` and `offline-packages.zip`, which holds every package (Windows x64 and, for Docker, Linux x86_64; Python 3.12) plus `uv.exe`.
 
 2. Copy `offline-packages.zip` into the repo folder on the blocked PC and run:
 
@@ -117,7 +119,7 @@ Some company networks block `files.pythonhosted.org`, where PyPI serves the pack
 
 3. Add `--no-sync` to every `uv run` command, for example `uv run --no-sync pytest`, so uv doesn't try to reach PyPI.
 
-Commit `uv.lock` afterwards. The Docker builds need it.
+Commit `uv.lock` afterwards.
 
 Lint and test:
 
@@ -134,7 +136,7 @@ uv run pytest
 docker compose up --build
 ```
 
-This starts SQL Server (container `pyexam-sql`, data in the `mssql-data` volume), the API on port 5000 and the UI on port 8501. If you already started `pyexam-sql` with `docker run`, stop and remove that container first, because the names clash.
+This starts SQL Server (container `pyexam-sql`, data in the `mssql-data` volume), the API on port 5000 and the UI on port 8501. The images install Python packages only from the committed `offline/wheelhouse` (with `--no-index`), so they build without PyPI access. After changing dependencies, refresh that folder as described in [PYTHON-DOWNLOADS.md](PYTHON-DOWNLOADS.md). If you already started `pyexam-sql` with `docker run`, stop and remove that container first, because the names clash.
 
 Images are pushed to the GitHub container registry only on request.
 

@@ -1,4 +1,6 @@
 # Flask API image (needs the Microsoft ODBC driver for SQL Server).
+# Python packages come from the committed offline/wheelhouse, not from PyPI
+# (see PYTHON-DOWNLOADS.md), so the image builds on networks that block PyPI.
 FROM python:3.12-slim-bookworm
 
 RUN apt-get update \
@@ -16,17 +18,23 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never \
     PATH="/opt/venv/bin:$PATH"
 
-COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+# Dependencies first (cached layer). The wheelhouse is only mounted, never copied into the image.
+RUN --mount=type=bind,source=offline,target=/offline \
+    uv venv /opt/venv --python /usr/local/bin/python3.12 \
+    && uv pip sync --python /opt/venv/bin/python --no-index \
+        --find-links /offline/wheelhouse /offline/requirements-linux.txt
 
+COPY pyproject.toml README.md ./
 COPY API ./API
 COPY DB ./DB
 COPY Logic ./Logic
 COPY GUI ./GUI
-RUN uv sync --frozen --no-dev
+RUN --mount=type=bind,source=offline,target=/offline \
+    uv pip install --python /opt/venv/bin/python --no-index \
+        --find-links /offline/wheelhouse --no-deps --editable .
 
 EXPOSE 5000
 # One worker (the DB bootstrap runs once), several threads for concurrent requests.

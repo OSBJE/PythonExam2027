@@ -4,16 +4,20 @@ These are instructions for a coding agent (for example Claude Code) running on a
 
 ## Why this is needed
 
-The main development PC is on a network that blocks `files.pythonhosted.org`, where PyPI serves its package files. `uv sync` and `pip install` fail there with a TLS handshake error. Docker containers on that network fail the same way. Other hosts work, including pypi.org, GitHub and astral.sh.
+The main development PC is on a network that blocks `files.pythonhosted.org`, where PyPI serves its package files. `uv sync`, `pip install` and the Python step of `docker build` all fail there with a TLS handshake error. Other hosts work, including pypi.org, GitHub, astral.sh, Docker Hub, ghcr.io, deb.debian.org and packages.microsoft.com.
 
-The fix is to download every Python package on a PC with open internet, commit the files to this repo, and install from the committed files on the blocked PC.
+The fix is to download every Python package on a PC with open internet and commit the files to this repo under `offline/`. On the blocked network:
+- `scripts\install_offline.ps1` installs the **Windows** wheels into `.venv` for local development.
+- `Dockerfile.api` and `Dockerfile.gui` install the **Linux** wheels inside the images, using `--no-index`.
+
+The Windows wheels were committed earlier (commit `c75fc90`). This run adds the Linux wheels and `offline/requirements-linux.txt`.
 
 ## What you are allowed to do
 
 The repo owner explicitly asks you to **commit and push the files listed in step 5 to the `main` branch** of https://github.com/OSBJE/PythonExam2027. This overrides the "never commit or push unless asked" rule in `AGENTSPY.md`, for this task and these files only.
 
 Do **not**:
-- change application code (`API/`, `DB/`, `Logic/`, `GUI/`, `tests/`), `.env`, `pyproject.toml` or the scripts
+- change application code (`API/`, `DB/`, `Logic/`, `GUI/`, `tests/`), `.env`, `pyproject.toml`, the Dockerfiles or the scripts
 - commit `.venv/`, `offline/.tools/`, `offline/uv.exe` or `offline-packages.zip`
 - force-push, rewrite history, or push to any branch other than `main`
 - push Docker images
@@ -22,10 +26,11 @@ If something in these steps fails and fixing it would need any of the above, sto
 
 ## Requirements for the PC
 
-- Windows x64. The packages are downloaded for Windows / CPython 3.12, and the scripts are PowerShell.
+- Windows x64 with PowerShell. The script runs there, but it downloads for both Windows and Linux.
 - Git, with push access to `OSBJE/PythonExam2027`
 - Internet access to pypi.org, files.pythonhosted.org, github.com and astral.sh
 - uv. The download script installs it if it's missing.
+- Optional: Docker Desktop, for the image check in step 3
 
 ## Steps
 
@@ -47,18 +52,19 @@ powershell -ExecutionPolicy Bypass -File scripts\download_packages.ps1 -NoZip
 ```
 
 The script:
-1. creates or updates `uv.lock` in the repo root, which pins exact versions of every dependency
+1. runs `uv lock`. The committed `uv.lock` already pins every version, so normally nothing changes.
 2. exports the pinned list to `offline\requirements.txt`
 3. downloads every package as a Windows x64 / Python 3.12 wheel into `offline\wheelhouse\`, plus `hatchling`, the build backend
-4. copies `uv.lock` and `uv.exe` into `offline\`
+4. resolves the runtime packages for Linux into `offline\requirements-linux.txt`, then downloads their Linux x86_64 (manylinux) wheels into the same `offline\wheelhouse\`. Pure-Python wheels are shared, so only about 15 extra files should appear, among them pyodbc, numpy, pandas, pyarrow, SQLAlchemy and gunicorn.
+5. copies `uv.lock` and `uv.exe` into `offline\`
 
-At the end it prints the package count and total size. Expect roughly 60–100 wheels and 100–200 MB.
+At the end it prints the package count and total size. Expect roughly 70–80 wheels and 200–300 MB in total.
 
-If pip says `No matching distribution found` for a package, that package has no Windows wheel for Python 3.12. Don't work around it with `--no-binary` or source builds. Report the package name and stop.
+If pip says `No matching distribution found` for a package, that package has no wheel for the platform. Don't work around it with `--no-binary` or source builds. Report the package name and platform, and stop.
 
-### 3. Check that the bundle installs on its own
+### 3. Check that the bundle works on its own
 
-This installs from `offline\` only, with no index, which is exactly what the blocked PC will do:
+**Windows (local development):** this installs from `offline\` only, with no index, which is exactly what the blocked PC does:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_offline.ps1 -Bundle offline
@@ -66,8 +72,16 @@ uv run --no-sync ruff check .
 uv run --no-sync pytest
 ```
 
-- The install must succeed. If it fails, a wheel is missing: report the error and stop.
-- ruff and pytest results are for information only. The code was written on a PC that couldn't install anything, so it has never run. Tests marked `db` are skipped when no SQL Server is reachable, which is fine. **Don't fix code.** Copy the summary lines into your report (and failure details if any).
+The install must succeed, and ruff and pytest are expected to pass. Tests marked `db` are skipped when no SQL Server is reachable, which is fine. **Don't fix code.** If something fails, put the details in your report.
+
+**Linux (Docker images):** only if Docker is installed. Both Dockerfiles install Python packages with `--no-index` from `offline/wheelhouse`, so a successful build proves the Linux wheels are complete:
+
+```powershell
+docker build -f Dockerfile.api -t skydive-logbook-api:check .
+docker build -f Dockerfile.gui -t skydive-logbook-gui:check .
+```
+
+If the build fails at the `uv pip sync` step, a Linux wheel is missing. Report the error and stop. Without Docker, skip this and say so in your report.
 
 ### 4. Check file sizes
 
@@ -81,17 +95,17 @@ This should print nothing. If it lists a file, don't commit it; report it.
 
 ### 5. Commit and push
 
-Stage only these paths:
+Stage only `uv.lock` and the `offline/` folder:
 
 ```powershell
-git add uv.lock offline/requirements.txt offline/uv.lock offline/wheelhouse
+git add -A uv.lock offline
 git status --short
 ```
 
-`git status` must show only `uv.lock` and files under `offline/`. Unstage anything else with `git restore --staged <path>`. `.venv/`, `offline/.tools/`, `offline/uv.exe` and `offline-packages.zip` are already in `.gitignore`.
+`git status` must show only `uv.lock` (if it changed at all) and files under `offline/`, including the new `offline/requirements-linux.txt` and the new Linux wheels. Unstage anything else with `git restore --staged <path>`. `.venv/`, `offline/.tools/`, `offline/uv.exe` and `offline-packages.zip` are already in `.gitignore`.
 
 ```powershell
-git commit -m "Add uv.lock and offline Python wheelhouse (Windows, Python 3.12)" -m "Downloaded on a PC with PyPI access so the project can be installed where files.pythonhosted.org is blocked. Install with scripts/install_offline.ps1."
+git commit -m "Add Linux wheels for the Docker images to the offline wheelhouse" -m "Downloaded on a PC with PyPI access so the Docker images can be built where files.pythonhosted.org is blocked. Installed by Dockerfile.api and Dockerfile.gui with --no-index."
 git push origin main
 ```
 
@@ -101,26 +115,26 @@ If the push is rejected because `main` moved, run `git pull --rebase origin main
 
 Tell the repo owner:
 - the commit hash, and that the push succeeded
-- how many wheels and how many MB were committed
-- the install result from step 3
-- the ruff and pytest summaries from step 3, plus details of any failures
+- how many wheels were added, and how many MB
+- whether `uv.lock` changed
+- the results from step 3: the Windows install, ruff and pytest, and the Docker builds (or that Docker wasn't available)
 
 ## What happens next (on the blocked PC)
 
 ```powershell
 git pull
+docker compose up --build
+```
+
+For local development, as before:
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_offline.ps1
 uv run --no-sync pytest
-uv run --no-sync flask --app API run
-uv run --no-sync streamlit run GUI/app.py
 ```
 
 `--no-sync` stops uv from trying to reach PyPI.
 
 ## Updating the packages later
 
-When a dependency in `pyproject.toml` changes, repeat steps 1–6. The download script deletes and rebuilds `offline\`. Commit removed wheels as well, using `git add -A offline` instead of the `git add` line in step 5.
-
-## Not covered
-
-The wheels are Windows-only, so `docker compose up --build` still needs PyPI access inside the containers. Building the Docker images on the blocked network would also need Linux (manylinux) wheels and Dockerfiles that install from them.
+When a dependency in `pyproject.toml` changes, repeat steps 1–6. The download script deletes and rebuilds `offline\`, and `git add -A` also records wheels that were removed.

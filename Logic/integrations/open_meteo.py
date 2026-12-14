@@ -66,9 +66,7 @@ def _get_json(client: httpx.Client, url: str, params: dict) -> dict:
         response.raise_for_status()
         return response.json()
     except httpx.HTTPStatusError as exc:
-        raise ExternalServiceError(
-            f"Weather service answered {exc.response.status_code}"
-        ) from exc
+        raise ExternalServiceError(f"Weather service answered {exc.response.status_code}") from exc
     except (httpx.HTTPError, ValueError) as exc:
         raise ExternalServiceError(f"Could not reach the weather service: {exc}") from exc
 

@@ -34,9 +34,7 @@ def create_app(
 
     if container is None:
         settings = DatabaseSettings.from_env()
-        app.config["SQLALCHEMY_DATABASE_URI"] = settings.url().render_as_string(
-            hide_password=False
-        )
+        app.config["SQLALCHEMY_DATABASE_URI"] = settings.url().render_as_string(hide_password=False)
         app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
         db.init_app(app)
         if app.config["BOOTSTRAP_DB"]:

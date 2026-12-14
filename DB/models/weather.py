@@ -18,9 +18,7 @@ class WeatherReport(Base):
     __tablename__ = "weather_reports"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    jump_id: Mapped[int] = mapped_column(
-        ForeignKey("jumps.id", ondelete="CASCADE"), unique=True
-    )
+    jump_id: Mapped[int] = mapped_column(ForeignKey("jumps.id", ondelete="CASCADE"), unique=True)
     observed_at: Mapped[datetime | None] = mapped_column(DateTime)
     temperature_c: Mapped[float | None] = mapped_column(Float)
     wind_speed_kmh: Mapped[float | None] = mapped_column(Float)

@@ -84,9 +84,7 @@ def test_old_dates_use_the_archive_and_noon_is_picked(http):
 @respx.mock
 def test_recent_dates_use_the_forecast_api(http):
     day = date(2026, 12, 12)
-    route = respx.get(FORECAST_URL).mock(
-        return_value=httpx.Response(200, json=hourly_payload(day))
-    )
+    route = respx.get(FORECAST_URL).mock(return_value=httpx.Response(200, json=hourly_payload(day)))
     OpenMeteoWeatherProvider(http, today=lambda: TODAY).observe(STOCKHOLM, day)
     assert route.called
 

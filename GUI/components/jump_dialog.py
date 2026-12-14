@@ -75,7 +75,8 @@ def _jump_dialog(jump_id: int) -> None:
     if choice != jump.get("rating"):
         try:
             api.rate_jump(jump_id, choice)
-            st.toast("Rating saved.", icon="⭐")
+            # Inline, not a toast: a toast sits on top of the dialog's close button.
+            st.caption("⭐ Rating saved.")
         except ApiError as exc:
             st.error(f"Could not save the rating: {exc}")
 

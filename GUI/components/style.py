@@ -24,6 +24,7 @@ header[data-testid="stHeader"] { background: transparent; }
     margin-bottom: 1rem;
 }
 .st-key-navbar h3 { margin: 0; padding: 0.3rem 0; }
+.st-key-latest_jump [data-testid="stMetricValue"] { font-size: 1.5rem; }
 .st-key-login_box {
     background: rgba(255, 255, 255, 0.93);
     border-radius: 16px;

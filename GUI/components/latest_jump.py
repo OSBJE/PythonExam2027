@@ -13,8 +13,8 @@ def render(api: ApiClient) -> None:
     if jump is None:
         st.info("No jumps logged yet. Add your first jump above.")
         return
-    with st.container(border=True):
-        cols = st.columns([1, 1.3, 1.3, 1.2, 2.2])
+    with st.container(border=True, key="latest_jump"):
+        cols = st.columns([0.8, 1.3, 1.2, 1.1, 2.2])
         cols[0].metric("Jump nr", f"#{jump['jump_number']}")
         cols[1].metric("Date", jump["jump_date"])
         altitude = jump.get("altitude_ft")

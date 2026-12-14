@@ -23,9 +23,7 @@ def render(api: ApiClient, jump_types: list[str]) -> None:
         st.subheader("➕ Add a new jump")
         with st.form(form_id, border=False):
             c1, c2, c3 = st.columns(3)
-            number = c1.number_input(
-                "Jump nr", min_value=1, value=api.next_jump_number(), step=1
-            )
+            number = c1.number_input("Jump nr", min_value=1, value=api.next_jump_number(), step=1)
             day = c2.date_input("Date", value=date.today(), format="YYYY-MM-DD")
             altitude = c3.number_input(
                 "Altitude (ft)", min_value=0, value=DEFAULT_ALTITUDE_FT, step=500

@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import date
 
 import pytest
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
@@ -22,6 +23,7 @@ TEST_DB = "PythonExamTest"
 
 @pytest.fixture(scope="module")
 def engine():
+    load_dotenv()  # DB credentials come from .env, also when only `-m db` runs
     settings = replace(DatabaseSettings.from_env(), name=TEST_DB)
     try:
         ensure_database(settings, attempts=1)

@@ -33,9 +33,7 @@ def test_share_text_contains_the_jump_facts():
 
 
 def test_share_text_without_optional_fields():
-    jump = Jump(
-        jump_number=1, jump_date=date(2026, 1, 1), location="X", jump_type=JumpType.OTHER
-    )
+    jump = Jump(jump_number=1, jump_date=date(2026, 1, 1), location="X", jump_type=JumpType.OTHER)
     text = ShareService().format(jump)
     assert "Weather" not in text
     assert "Rating" not in text

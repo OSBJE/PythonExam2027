@@ -19,16 +19,11 @@ class SqlJumpRepository(JumpRepository):
         return list(self._session.scalars(query.order_by(order)).unique())
 
     def get_for_user(self, user_id: int, jump_id: int) -> Jump | None:
-        return self._session.scalar(
-            select(Jump).where(Jump.id == jump_id, Jump.user_id == user_id)
-        )
+        return self._session.scalar(select(Jump).where(Jump.id == jump_id, Jump.user_id == user_id))
 
     def latest_for_user(self, user_id: int) -> Jump | None:
         return self._session.scalars(
-            select(Jump)
-            .where(Jump.user_id == user_id)
-            .order_by(Jump.jump_number.desc())
-            .limit(1)
+            select(Jump).where(Jump.user_id == user_id).order_by(Jump.jump_number.desc()).limit(1)
         ).first()
 
     def max_jump_number(self, user_id: int) -> int | None:

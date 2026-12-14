@@ -39,7 +39,9 @@ def test_jump_flow(client, auth_header):
     assert client.get("/jumps/latest", headers=auth_header).json == {"jump": None}
 
     weather = client.get(
-        "/weather", query_string={"location": "Stockholm", "date": "2026-06-01"}, headers=auth_header
+        "/weather",
+        query_string={"location": "Stockholm", "date": "2026-06-01"},
+        headers=auth_header,
     ).json
     assert weather["place"]["name"] == "Stockholm"
 

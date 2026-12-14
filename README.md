@@ -97,6 +97,28 @@ You need [uv](https://docs.astral.sh/uv/), Docker, and the Microsoft ODBC Driver
    uv run streamlit run GUI/app.py
    ```
 
+### Network that blocks PyPI
+
+Some company networks block `files.pythonhosted.org`, where PyPI serves the packages. [PYTHON-DOWNLOADS.md](PYTHON-DOWNLOADS.md) explains how to download the packages on another PC and commit them to `offline/`. After that, `scripts\install_offline.ps1` installs from the committed folder. To use a zip file instead:
+
+1. On a Windows PC that can reach PyPI, clone the repo and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\download_packages.ps1
+   ```
+
+   This creates `uv.lock` and `offline-packages.zip`, which holds every package (Windows x64, Python 3.12) plus `uv.exe`.
+
+2. Copy `offline-packages.zip` into the repo folder on the blocked PC and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\install_offline.ps1
+   ```
+
+3. Add `--no-sync` to every `uv run` command, for example `uv run --no-sync pytest`, so uv doesn't try to reach PyPI.
+
+Commit `uv.lock` afterwards. The Docker builds need it.
+
 Lint and test:
 
 ```powershell

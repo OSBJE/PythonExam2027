@@ -7,3 +7,6 @@ dist/
 build/
 *.egg-info/
 .streamlit/secrets.toml
+offline/.tools/
+offline/uv.exe
+offline-packages.zip

@@ -10,3 +10,6 @@ build/
 offline/.tools/
 offline/uv.exe
 offline-packages.zip
+
+# Videos are too large for GitHub (100 MB limit); share them as a release asset or link
+*.mp4

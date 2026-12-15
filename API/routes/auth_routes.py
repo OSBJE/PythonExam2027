@@ -6,7 +6,7 @@ from API.schemas import user_to_dict
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
-
+"""Simple normal måde at registere sig i systemet på"""
 @bp.post("/register")
 def register():
     body = request.get_json(silent=True) or {}
@@ -17,7 +17,7 @@ def register():
     )
     return user_to_dict(user), 201
 
-
+"""Lad dig logge ind og giver dig en identication token"""
 @bp.post("/login")
 def login():
     body = request.get_json(silent=True) or {}

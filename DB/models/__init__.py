@@ -5,3 +5,6 @@ from DB.models.user import User
 from DB.models.weather import WeatherReport
 
 __all__ = ["Jump", "JumpRating", "JumpType", "User", "WeatherReport"]
+
+
+#Det her skalber vores DAtabase object som er Jump, User, weather

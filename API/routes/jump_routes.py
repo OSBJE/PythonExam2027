@@ -5,11 +5,13 @@ from API.routes import services
 from API.schemas import jump_detail, jump_summary, parse_new_jump, parse_rating
 from Logic.errors import ValidationError
 
+#Her bliver der different the string som er xxx/jumps/@bp.get"""
+#Det fungere samme med flask og lader os lave forskellige end points i applicationen"""
 bp = Blueprint("jumps", __name__, url_prefix="/jumps")
 
 
 @bp.get("")
-@login_required
+@login_required #All steder med @login_required call in function in auth.py"""
 def list_jumps():
     sort = request.args.get("sort", "desc").lower()
     if sort not in ("asc", "desc"):

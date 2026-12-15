@@ -9,7 +9,7 @@ bp = Blueprint("meta", __name__)
 def health():
     return {"status": "ok"}
 
-
+#Det her er enum class hvor vi får vores jump type som er freefly ect og vores smily for jump rating
 @bp.get("/meta")
 def meta():
     """Choices the UI needs for drop-down lists, so it never imports DB or Logic."""

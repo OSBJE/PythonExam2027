@@ -10,11 +10,12 @@ from Logic.services import NewJump
 
 # ---------- entity -> JSON ----------
 
-
+#Da HTTP ikke kan transportere og JSON heller ikke kna andet end text. BLiver vi nød til at difinere hvad de forskellige text
+#strings er.
 def user_to_dict(user: User) -> dict[str, Any]:
     return {"id": user.id, "username": user.username, "email": user.email}
 
-
+#tager en weatherReport obkect og transformere det til DB
 def weather_to_dict(report: WeatherReport | None) -> dict[str, Any] | None:
     if report is None:
         return None
@@ -29,7 +30,7 @@ def weather_to_dict(report: WeatherReport | None) -> dict[str, Any] | None:
         "source": report.source,
     }
 
-
+#tager et Jump object og lave det til et JSON transfer object.
 def jump_summary(jump: Jump) -> dict[str, Any]:
     return {
         "id": jump.id,

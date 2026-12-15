@@ -22,7 +22,7 @@ _DEMO_JUMPS = [
     (5, 6, JumpType.WINGSUIT, "Squirrel Swift", "First wingsuit flight.", None, 0),
 ]
 
-
+#Vi køre vores app i test miljø så den her klasse genere test miljø data.
 def register_cli(app: Flask) -> None:
     @app.cli.command("seed-demo")
     def seed_demo() -> None:

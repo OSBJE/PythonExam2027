@@ -32,9 +32,9 @@ services:
     environment:
       DB_HOST: db
       DB_DRIVER: ODBC Driver 18 for SQL Server
-#Fjerne nedstående linje for at køre en ren deployment uden test data
-      # Den call app create_app() med ingen data. Derfor bruger den test_config
-      command: sh -c "flask --app API seed-demo && gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 'API:create_app()'"
+    # Fjerne nedstående linje for at køre en ren deployment uden test data
+    # Den call app create_app() med ingen data. Derfor bruger den test_config
+    command: sh -c "flask --app API seed-demo && gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 'API:create_app()'"
     depends_on:
       db:
         condition: service_healthy

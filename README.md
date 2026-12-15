@@ -1,158 +1,108 @@
 # Skydive Logbook (PythonExam2027)
 
-A digital logbook for skydivers. University exam project.
+En digital logbog til faldskærmsudspringere. Eksamensprojekt i Python.
 
-## What
-
-Skydivers must log every jump. Most still use a paper logbook, which takes time to fill in and is hard to replace if it gets lost. This app stores the logbook in a database, so it's available from any browser.
-
-With the app you can:
-
-- create a user and log in
-- add a jump: jump number (suggested automatically), date (today by default), location, altitude, equipment, jump type (FreeFly, Belly, Wingsuit, Angle, Other) and a description
-- fetch the weather for the location and date at the press of a button ([Open-Meteo](https://open-meteo.com), free, no API key)
-- see your last jump and copy it to the clipboard for sharing
-- browse all jumps in a table, sorted by jump number (highest or lowest first), and search by jump number
-- click a jump to open a pop-up with a map of the location (OpenStreetMap via Folium), the weather, and a 😞 / 😐 / 😀 rating
-- edit your profile or log out from the menu at the top right
-
-## How
-
-```
-Streamlit UI  ──HTTP/JSON──▶  Flask API  ──▶  Logic (services)  ──▶  DB (SQLAlchemy)  ──▶  SQL Server
-   GUI/                          API/            Logic/                DB/                  Docker
-                                                    └──▶ Open-Meteo (geocoding + weather)
+```link til video forklaring af Exams project
+https://www.youtube.com/watch?v=72DDOVa0V0U
 ```
 
-- **GUI**: Streamlit. Talks only to the API, through `GUI/api_client.py`.
-- **API**: Flask. Token login (signed with `SECRET_KEY`), JSON endpoints, error handling. `API/container.py` is the composition root, the one place where concrete classes are wired together.
-- **Logic**: services for users, jumps, weather and sharing. Contains no Flask or Streamlit code. Services depend on repository and weather-provider *abstractions* (SOLID).
-- **DB**: one entity class per table (`User`, `Jump`, `WeatherReport`), repositories, connection settings, and table creation at startup.
+## Hvad er projektet?
 
-### API endpoints
+Faldskærmsudspringere skal føre logbog over hvert eneste spring. De fleste bruger stadig en papirlogbog. Den tager tid at udfylde, man skal huske at have den med, og mister man den, er dataene svære at genskabe.
 
-| Method | Path | Purpose |
+Skydive Logbook gemmer logbogen i en database, så den kan bruges fra en hvilken som helst browser. Med appen kan man:
+
+- oprette en bruger og logge ind
+- registrere et spring med springnummer, dato, sted, højde, udstyr, springtype og beskrivelse:
+  - springnummeret foreslås automatisk
+  - datoen er dagens dato fra start
+  - springtypen vælges blandt FreeFly, Belly, Wingsuit, Angle og Other
+- hente vejret for stedet og datoen med et klik på "Fetch weather". Vejrdata kommer fra [Open-Meteo](https://open-meteo.com), som er gratis og ikke kræver en API-nøgle.
+- se sit seneste spring og kopiere det til udklipsholderen for at dele det
+- se alle spring i en tabel, sortere efter springnummer og søge på et springnummer
+- klikke på et spring og få et pop-up-vindue med kort over stedet (OpenStreetMap), vejret og en vurdering med 😞 / 😐 / 😀
+- redigere sin profil eller logge ud via menuen øverst til højre
+
+## Sådan kører du det
+
+### Med Docker (anbefalet)
+
+Det eneste, du skal bruge, er [Docker Desktop](https://www.docker.com/products/docker-desktop/). Kør fra projektmappen:
+
+```powershell
+docker compose up
+```
+Fra rootmappen af det clone projekt
+
+Det starter tre containere:
+
+| Container | Indhold | Adresse |
 | --- | --- | --- |
-| GET | `/health`, `/meta` | Liveness check; jump types and ratings for the UI |
-| POST | `/auth/register`, `/auth/login` | Create a user; log in (returns a token) |
-| GET/PUT | `/users/me` | Read or update the profile |
-| GET | `/jumps?sort=desc\|asc&search=<nr>` | List jumps |
-| GET | `/jumps/latest`, `/jumps/next-number` | Last jump; suggested next jump number |
-| POST | `/jumps` | Create a jump (with the weather fetched earlier, if any) |
-| GET | `/jumps/<id>`, `/jumps/<id>/share` | Jump details; share text |
-| PATCH | `/jumps/<id>/rating` | `{"rating": "Sad" \| "Neutral" \| "Happy" \| null}` |
-| GET | `/weather?location=..&date=YYYY-MM-DD` | Weather preview (nothing saved) |
+| `pyexam-sql` | SQL Server 2022 med data i volumen `mssql-data` | `localhost:1433` |
+| `api` | Flask-API'et (gunicorn) | http://localhost:5000 |
+| `gui` | Streamlit-brugerfladen | http://localhost:8501 |
 
-Every endpoint except `/health`, `/meta` and `/auth/*` needs `Authorization: Bearer <token>`.
+Åbn http://localhost:8501 og log ind med testbrugeren **`demo` / `demo`**. Ved opstart opretter API'et selv databasen og tabellerne og lægger testbrugeren ind med fem spring. Skal du have en ren installation uden testdata, så fjern `command:`-linjen under `api` i [docker-compose.yml](docker-compose.yml).
 
-## Why
 
-- **Streamlit + Flask**: the UI is quick to build, and the separate REST API keeps the UI swappable.
-- **Open-Meteo**: free with no key, and it has historical weather. Jumps are often logged days later.
-- **SQL Server in Docker**: the whole product, data included, ships as containers.
+## Sådan er det bygget op
 
-## Repository structure
+### Arkitektur
+
+Projektet er delt i fire lag. Hvert lag må kun kalde laget til højre for sig:
 
 ```
-API/          Flask app factory, routes, auth, JSON schemas, error handlers, CLI (seed-demo)
-DB/           entities (models/), repositories, connection settings, bootstrap
-Logic/        services, password hashing, Open-Meteo integration
-GUI/          Streamlit app.py, views/ (pages), components/, static/ (background picture)
-tests/        logic/ and api/ (in-memory fakes), db/ (needs the SQL Server container)
-.env          demo configuration (committed on purpose)
-offline/      committed Python wheels (Windows + Linux) for networks that block PyPI
-scripts/      download_packages.ps1, install_offline.ps1
+Streamlit (GUI)  ──HTTP/JSON──▶  Flask (API)  ──▶  Logic  ──▶  DB  ──▶  SQL Server
+                                                     └──▶ Open-Meteo (sted + vejr)
+```
+
+| Lag | Mappe | Ansvar |
+| --- | --- | --- |
+| **GUI** | `GUI/` | Brugerfladen i Streamlit. Taler kun med API'et via HTTP, gennem `GUI/api_client.py`. |
+| **API** | `API/` | Flask-endpoints, login med signerede tokens, omsætning mellem JSON og objekter (`schemas.py`) og fejlhåndtering. |
+| **Logic** | `Logic/` | Forretningslogikken: services for brugere, spring, vejr og deling. Kender hverken Flask eller Streamlit. |
+| **DB** | `DB/` | Entiteter, repositories, forbindelsesopsætning og oprettelse af tabeller. Al databaseadgang ligger her. |
+
+Designet følger SOLID:
+- **Én opgave pr. klasse:** fx `UserService`, `JumpService`, `WeatherService` og `ShareService`.
+- **Afhængigheder via abstraktioner:** services afhænger af abstrakte klasser (`UserRepository`, `JumpRepository`, `Geocoder`, `WeatherProvider`), ikke af konkrete klasser. Derfor kan testene bruge falske udgaver.
+- **Ét sted at koble sammen:** de konkrete klasser kobles sammen ét sted, i `API/container.py`.
+
+### Datamodel
+
+Hver tabel i databasen har en tilsvarende klasse i `DB/models/`:
+
+| Tabel | Klasse | Indhold |
+| --- | --- | --- |
+| `users` | `User` | brugernavn, hashet adgangskode (scrypt) og mail |
+| `jumps` | `Jump` | ét spring: nummer, dato, sted, koordinater, højde, udstyr, type, beskrivelse og vurdering |
+| `weather_reports` | `WeatherReport` | vejret ved et spring (højst ét pr. spring) |
+
+
+### Mappestruktur
+
+```
+API/          Flask-app (create_app), routes/, login, JSON-schemas, fejlhåndtering, CLI (seed-demo)
+DB/           models/ (entiteter), repositories/, config.py (forbindelse), bootstrap.py (tabeller)
+Logic/        services/, adgangskode-hashing, integrations/ (Open-Meteo)
+GUI/          app.py, views/ (sider), components/ (byggeklodser), static/ (baggrundsbillede)
+tests/        logic/ og api/ (falske repositories), db/ (kræver SQL Server)
+offline/      Python-pakker til netværk uden PyPI (Windows + Linux)
+scripts/      download_packages.ps1 og install_offline.ps1
+.env          demokonfiguration, committet med vilje så projektet kører med det samme
 docker-compose.yml, Dockerfile.api, Dockerfile.gui
 ```
 
-## Run locally (development)
+### Teknologivalg
 
-You need [uv](https://docs.astral.sh/uv/), Docker, and the Microsoft ODBC Driver 17 or 18 for SQL Server. The app picks the newest installed driver; set `DB_DRIVER` in `.env` to force one.
-
-1. Start SQL Server:
-
-   ```powershell
-   docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=PythonExam2027" -e "MSSQL_PID=Evaluation" -p 1433:1433 --name pyexam-sql --hostname pyexam-sql -d mcr.microsoft.com/mssql/server:2022-preview-ubuntu-22.04
-   ```
-
-2. Install dependencies:
-
-   ```powershell
-   uv sync
-   ```
-
-3. Start the API. It creates the `PythonExam` database and tables on first start.
-
-   ```powershell
-   uv run flask --app API run
-   ```
-
-4. Optional: create the demo user `demo` / `demo` with five jumps:
-
-   ```powershell
-   uv run flask --app API seed-demo
-   ```
-
-5. Start the UI in a second terminal and open http://localhost:8501:
-
-   ```powershell
-   uv run streamlit run GUI/app.py
-   ```
-
-### Network that blocks PyPI
-
-Some company networks block `files.pythonhosted.org`, where PyPI serves the packages. [PYTHON-DOWNLOADS.md](PYTHON-DOWNLOADS.md) explains how to download the packages on another PC and commit them to `offline/`. After that, `scripts\install_offline.ps1` installs from the committed folder. To use a zip file instead:
-
-1. On a Windows PC that can reach PyPI, clone the repo and run:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\download_packages.ps1
-   ```
-
-   This creates `uv.lock` and `offline-packages.zip`, which holds every package (Windows x64 and, for Docker, Linux x86_64; Python 3.12) plus `uv.exe`.
-
-2. Copy `offline-packages.zip` into the repo folder on the blocked PC and run:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\install_offline.ps1
-   ```
-
-3. Add `--no-sync` to every `uv run` command, for example `uv run --no-sync pytest`, so uv doesn't try to reach PyPI.
-
-Commit `uv.lock` afterwards.
-
-Lint and test:
-
-```powershell
-uv run ruff check .
-uv run pytest
-```
-
-`uv run pytest -m db` runs only the repository tests. They use a separate `PythonExamTest` database and are skipped when SQL Server isn't reachable.
-
-## Deployment (Docker)
-
-```powershell
-docker compose up --build
-```
-
-This starts SQL Server (container `pyexam-sql`, data in the `mssql-data` volume), the API on port 5000 and the UI on port 8501. The images install Python packages only from the committed `offline/wheelhouse` (with `--no-index`), so they build without PyPI access. After changing dependencies, refresh that folder as described in [PYTHON-DOWNLOADS.md](PYTHON-DOWNLOADS.md). If you already started `pyexam-sql` with `docker run`, stop and remove that container first, because the names clash.
-
-Images are pushed to the GitHub container registry only on request.
-
-## Configuration
-
-All configuration is in `.env`:
-
-| Variable | Purpose |
+| Valg | Hvorfor |
 | --- | --- |
-| `MSSQL_SA_PASSWORD` | SA password for the SQL Server container |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Database connection |
-| `DB_DRIVER` | Optional ODBC driver name (default: newest installed) |
-| `SECRET_KEY` | Signs login tokens |
-| `TOKEN_MAX_AGE_SECONDS` | Login lifetime (default 86400) |
-| `API_URL` | Where the UI finds the API |
+| **Python 3.12, uv** | Moderne Python; uv styrer pakker og `.venv` hurtigt og reproducerbart (`uv.lock`) |
+| **Streamlit** | Hurtigt at bygge en brugerflade i ren Python |
+| **Flask** | Et separat REST-API holder brugerfladen adskilt fra logikken, så den kan udskiftes |
+| **SQL Server + SQLAlchemy** | En rigtig database i Docker; SQLAlchemy mapper tabeller til Python-klasser |
+| **Open-Meteo** | Gratis, ingen nøgle, og har historisk vejr, fordi spring ofte logges dage senere |
+| **Folium / OpenStreetMap** | Gratis kort uden nøgle |
+| **Docker Compose** | Hele produktet, inklusive databasen, starter med én kommando |
 
-## Background picture
 
-Put the landing-page picture in `GUI/static/background.jpg`. Without it the page shows a sky-blue gradient.
